@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f0e3">
+<title>Rekenstal</title>
+<style>
+/* Thema: stal en weide. Kastanjebruin (leer), hooigeel, weidegroen. */
+:root{
+  --bg:#f7f0e3; --card:#fffdf8; --ink:#2b211a; --muted:#6e6157; --line:#e6dccb;
+  --accent:#8a4b2a; --accent-ink:#ffffff; --accent-soft:#f1e1d4;
+  --warm:#a8741a; --warm-soft:#f6e7c4; --good-soft:#dfeccf; --pasture:#5d8a4a;
+  --dot-a:#8a4b2a; --dot-b:#d4a23a; --ghost:#c4b6a4;
+  --sky1:#f3e6cc; --sky2:#e9f1dc;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#191411; --card:#231c17; --ink:#f1e9df; --muted:#b0a294; --line:#3a2f27;
+    --accent:#d9925f; --accent-ink:#1e130c; --accent-soft:#3d2a1e;
+    --warm:#e3b45a; --warm-soft:#3a2f1a; --good-soft:#26331f; --pasture:#8fbf72;
+    --dot-a:#d9925f; --dot-b:#e3b45a; --ghost:#5a4b3f;
+    --sky1:#2a211a; --sky2:#1f2a1c;
+  }
+}
+.hero{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2));
+  border:1px solid var(--line);padding:18px 18px 64px;margin-bottom:6px}
+.hero h1{margin:0;font-size:28px}
+.hero p{margin:2px 0 0;color:var(--muted)}
+.hero svg.field{position:absolute;left:0;right:0;bottom:0;width:100%;height:70px}
+.hero .horse{position:absolute;right:18px;bottom:16px;font-size:46px;line-height:1}
+.shoe{width:1em;height:1em;vertical-align:-.12em;color:var(--warm)}
+.shoes{display:flex;flex-wrap:wrap;gap:4px;font-size:24px;margin-top:6px;align-items:center}
+.shoes .more{font-size:15px;color:var(--muted);margin-left:4px}
+.shoes .empty{color:var(--line)}
+.ros{width:22px;height:30px;vertical-align:middle}
+.ros.big{width:72px;height:96px}
+/* springparcours */
+.track{position:relative;height:86px;margin:2px 0 12px;border-radius:14px;background:linear-gradient(180deg,var(--sky1),var(--sky2));border:1px solid var(--line);overflow:hidden}
+.track .ground{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--pasture);opacity:.45}
+.jumpx{position:absolute;bottom:16px;width:12px;height:20px;transform:translateX(-50%)}
+.jumpx::before,.jumpx::after{content:'';position:absolute;bottom:0;width:3px;height:20px;background:var(--muted);border-radius:2px}
+.jumpx::before{left:0}.jumpx::after{right:0}
+.jumpx i{position:absolute;left:-3px;right:-3px;top:7px;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,#c0392b 0 5px,#fff 5px 10px)}
+.jumpx.done i{background:repeating-linear-gradient(90deg,var(--pasture) 0 5px,#fff 5px 10px)}
+.track .flag{position:absolute;right:6px;bottom:16px;font-size:22px;line-height:1}
+.runner{position:absolute;bottom:13px;font-size:27px;line-height:1;transform:translateX(-50%);transition:left .9s ease-in-out;z-index:2}
+.runner span{display:inline-block;transform:scaleX(-1)}
+.runner.jump span{animation:hop .9s ease-in-out}
+.runner.refuse span{animation:shake .5s}
+@keyframes hop{0%{transform:scaleX(-1) translateY(0)}45%{transform:scaleX(-1) translateY(-32px) rotate(10deg)}100%{transform:scaleX(-1) translateY(0)}}
+@keyframes shake{0%,100%{transform:scaleX(-1) translateX(0)}25%{transform:scaleX(-1) translateX(-6px)}75%{transform:scaleX(-1) translateX(6px)}}
+/* galop: getallenlijn */
+.nl{position:relative;height:120px;margin:16px 4px 6px;cursor:pointer;touch-action:manipulation}
+.nl .line{position:absolute;left:0;right:0;bottom:34px;height:6px;border-radius:3px;background:var(--accent)}
+.nl .tick{position:absolute;bottom:28px;width:2px;height:18px;background:var(--accent);transform:translateX(-50%)}
+.nl .tick.s{height:10px;bottom:32px;opacity:.5}
+.nl .lab{position:absolute;bottom:4px;transform:translateX(-50%);font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nl .runner{bottom:42px;font-size:34px}
+.nl .target{position:absolute;bottom:40px;transform:translateX(-50%);font-size:13px;font-weight:700;color:var(--pasture);text-align:center;animation:fadein .4s ease .9s both}
+.nl .target b{display:block;font-size:22px}
+@keyframes fadein{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+.namefield{width:100%;font:inherit;font-size:22px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.namefield:focus{outline:none;border-color:var(--accent)}
+/* voerronde */
+.boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 2px;text-align:center;font-size:14px;font-weight:600}
+.box .h{font-size:30px;display:block;line-height:1.2}
+.box .st{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.box.sel{border-color:var(--accent)}
+.box.done{background:var(--good-soft)}
+.happy{animation:bounce .6s ease 3}
+@keyframes bounce{50%{transform:translateY(-10px) rotate(-6deg)}}
+.scale{text-align:center;margin:8px 0}
+.scale .dial{width:100%;max-width:260px}
+.readout{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:-6px}
+.readout .sub{font-size:16px;font-weight:500}
+.bucket{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:30px;margin:8px 0}
+.scoop{width:24px;height:24px;border-radius:50% 50% 42% 42%;background:var(--dot-b);border:2px solid var(--warm)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:560px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom));min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none;touch-action:manipulation}
+h1{font-size:26px;margin:6px 0 2px}
+h2{font-size:20px;margin:0 0 8px}
+p{margin:0 0 10px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:44px}
+.top .title{font-weight:650;font-size:18px;flex:1}
+.iconbtn{width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:19px;flex:0 0 44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.sub{color:var(--muted)}
+.small{font-size:15px}
+.menu{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.menu button{display:flex;align-items:center;gap:14px;text-align:left;width:100%;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.menu .ic{flex:0 0 46px;height:46px;border-radius:12px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.menu b{display:block;font-size:18px}
+.menu span.sub{font-size:15px}
+.btn{display:flex;justify-content:center;align-items:center;min-height:54px;padding:0 20px;border-radius:14px;
+  background:var(--accent);color:var(--accent-ink);font-weight:650;width:100%;margin-top:12px}
+.btn.secondary{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px}
+.row > *{flex:1}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 6px}
+.bar > i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.tag{display:inline-block;font-size:14px;font-weight:650;color:var(--warm);
+  background:var(--warm-soft);padding:3px 10px;border-radius:20px;margin-bottom:8px}
+.big-q{font-size:44px;font-weight:700;text-align:center;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.big-q.mid{font-size:34px}
+.ansbox{display:inline-block;min-width:2.2em;padding:0 .2em;border-bottom:3px solid var(--accent);text-align:center;color:var(--accent)}
+.note{background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.idea{font-weight:600;font-size:20px;text-align:center}
+.soft{background:var(--warm-soft);border-radius:12px;padding:10px 12px}
+.ok-msg{background:var(--good-soft);border-radius:12px;padding:12px;text-align:center;font-size:21px;font-weight:650;margin:10px 0}
+.result{font-size:24px;text-align:center;margin:12px 0 4px}
+.steps{list-style:none;padding:0;margin:12px 0}
+.steps li{font-size:24px;padding:6px 0;font-variant-numeric:tabular-nums;text-align:center}
+.steps li b{color:var(--accent)}
+.sl{display:block;font-size:14px;color:var(--muted);font-weight:600}
+.progress-line{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:15px;margin-bottom:10px}
+.progress-line .bar{flex:1;margin:0}
+.center{text-align:center}
+.done-lines{margin:6px 0 12px;padding:0;list-style:none;color:var(--muted)}
+.done-lines li{padding:2px 0}
+.done-lines b{color:var(--ink)}
+
+/* dots */
+.dots{margin:10px 0;display:flex;justify-content:center}
+.dgroup{display:flex;flex-direction:column;gap:4px;align-items:flex-start;margin-bottom:10px}
+.dlabel{font-size:14px;color:var(--muted);margin-bottom:1px}
+.drow{display:flex;gap:4px}
+.dot{width:var(--d);height:var(--d);border-radius:50%;background:var(--dot-a);display:inline-block}
+.dot.c-b{background:var(--dot-b)}
+.dot.ghost{background:transparent;border:2px dashed var(--ghost)}
+.dot.gap{margin-left:calc(var(--d) * .45)}
+
+/* keypad */
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.keypad button{height:58px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:24px;font-weight:600}
+.keypad button:active{background:var(--accent-soft)}
+.keypad button.ok{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:20px}
+.keypad button.wide{grid-column:1 / -1}
+.under{display:flex;gap:10px;margin-top:10px}
+.under .btn{margin:0}
+
+/* choices */
+.choice{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.choice button{flex:1 1 30%;min-height:64px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:21px;font-weight:650;padding:0 8px}
+.choice button.right{background:var(--accent-soft);border-color:var(--accent)}
+.choice button.picked{background:var(--warm-soft);border-color:var(--warm)}
+
+/* verhoudingstabel */
+.vt{border-collapse:collapse;margin:10px auto;font-variant-numeric:tabular-nums;font-size:20px}
+.vt th{font-size:15px;color:var(--muted);font-weight:600;text-align:right;padding:6px 10px}
+.vt td{border:2px solid var(--line);min-width:64px;text-align:center;padding:8px 10px}
+.vt td.q{color:var(--warm);font-weight:700}
+.vt td.f{color:var(--accent);font-weight:700}
+
+/* grid */
+.grid{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+.grid th{font-size:13px;color:var(--muted);font-weight:600;height:30px}
+.grid td{text-align:center;border-radius:7px;height:34px;font-size:14px;cursor:pointer}
+.grid td.l0{background:var(--line);color:var(--muted)}
+.grid td.l1{background:var(--warm-soft);color:var(--ink)}
+.grid td.l2{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.grid td.mirror{opacity:.45}
+.grid td.hard{outline:2px dashed var(--warm);outline-offset:-2px}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:10px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.hardlist{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:22px;font-variant-numeric:tabular-nums;margin:8px 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toggle input{width:24px;height:24px}
+.linkbtn{color:var(--muted);text-decoration:underline;padding:10px 0;font-size:16px}
+
+/* rekenmachine */
+#calc{position:fixed;inset:auto 0 0 0;z-index:10;display:flex;justify-content:center;padding:0 8px calc(8px + env(safe-area-inset-bottom))}
+.calc-panel{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 14px 14px;
+  box-shadow:0 -6px 30px rgba(0,0,0,.18);padding:12px}
+.calc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.calc-top button{padding:6px 10px;border-radius:10px;border:1px solid var(--line)}
+.calc-disp{font-size:30px;text-align:right;padding:8px 12px;border-radius:12px;background:var(--bg);min-height:56px;overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.calc-keys button{height:52px;border-radius:12px;border:1px solid var(--line);font-size:22px;font-weight:600;background:var(--card)}
+.calc-keys button.op{background:var(--accent-soft);color:var(--accent)}
+.calc-keys button.eq{background:var(--accent);color:var(--accent-ink);grid-column:span 2}
+.calc-keys button.zero{grid-column:span 2}
+body.calc-open #app{padding-bottom:470px}
+.calc-top .use{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);margin-right:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Rekenhulp, versie 2: aangepast na onderzoek (zie rapport)
+   - uitleg: hooguit 2 stappen, 1 stap per tik, uitkomsten blijven staan
+   - weinig trucs, één beeld: rijen stippen. De 6 lastige sommen opzoeken
+   - na een fout: voordoen, dan alleen het antwoord zelf typen
+   - korte zinnen, steeds dezelfde woorden, voorleesknop
+   - mbo-rekenen voor dierverzorging met rekenmachine
+   - geen tijdsdruk, slim herhalen over dagen
+   ===================================================================== */
+const STORE = 'rekenhulp.v1';
+const ORDER = [1, 10, 2, 5, 4, 3, 9, 6, 8, 7];
+const rank = n => ORDER.indexOf(n);
+const INTERVAL = [0, 1, 2, 4, 8, 16];
+const SESSION_SIZE = 10;
+const isHard = f => f === 6 || f === 7 || f === 8;   // 6×6, 6×7, 6×8, 7×7, 7×8, 8×8
+
+const keyOf = (x, y) => Math.min(x, y) + 'x' + Math.max(x, y);
+const FACTS = [];
+for (let i = 1; i <= 10; i++) for (let j = i; j <= 10; j++) {
+  const f = rank(i) <= rank(j) ? i : j;
+  const g = f === i ? j : i;
+  FACTS.push({ key: i + 'x' + j, a: i, b: j, f, g });
+}
+FACTS.sort((p, q) => rank(p.f) - rank(q.f) || p.g - q.g);
+const factOf = (x, y) => FACTS.find(f => f.key === keyOf(x, y));
+
+const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const fmt = n => String(Math.round(n * 1000) / 1000).replace('.', ',');
+const same = (a, b) => Math.abs(a - b) < 1e-9;
+
+/* ---------- opslag ---------- */
+function freshState() {
+  const s = { facts: {}, settings: { dots: false }, stats: { sessions: 0 }, last: null, lastAcc: null, name: null, rosettes: 0 };
+  const t = today();
+  FACTS.forEach(f => { if (f.f === 1 || f.f === 10) s.facts[f.key] = { box: 2, due: t, seen: 0, right: 0 }; });
+  return s;
+}
+function load() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
+  if (!s || !s.facts) s = freshState();
+  s.settings = Object.assign({ dots: false }, s.settings);
+  s.stats = Object.assign({ sessions: 0 }, s.stats);
+  if (s.lastAcc === undefined) s.lastAcc = null;
+  if (s.name === undefined) s.name = null;
+  if (!s.rosettes) s.rosettes = 0;
+  return s;
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+let S = load();
+
+const level = key => { const fs = S.facts[key]; if (!fs) return 0; return fs.box >= 3 ? 2 : 1; };
+const knownCount = () => FACTS.filter(f => level(f.key) === 2).length;
+
+/* ---------- uitleg per som: steeds "rijen", hooguit 2 stappen ---------- */
+function strategy(f, g) {
+  const P = (n, c, label, ghost) => ({ n, c, label, ghost: !!ghost });
+  const St = (l, m, a) => ({ l, m, a });
+  const ten = St('10 rijen', `${g} met een 0 erachter`, 10 * g);
+  const two = St('2 rijen', `${g} + ${g}`, 2 * g);
+  switch (f) {
+    case 1: return { idea: `1 rij van ${g} is gewoon ${g}.`, rows: [P(1, 'a', '1 rij')], steps: [] };
+    case 10: return { idea: `10 rijen: zet een 0 achter de ${g}.`, rows: [P(10, 'a', '10 rijen')], steps: [ten] };
+    case 2: return { idea: `2 rijen: tel ${g} + ${g}.`, rows: [P(1, 'a', '1 rij'), P(1, 'b', 'nog 1 rij')], steps: [two] };
+    case 4: return { idea: `4 rijen is 2 rijen plus 2 rijen.`, rows: [P(2, 'a', '2 rijen'), P(2, 'b', 'nog 2 rijen')],
+      steps: [two, St('4 rijen', `${2 * g} + ${2 * g}`, 4 * g)] };
+    case 3: return { idea: `3 rijen is 2 rijen plus 1 rij.`, rows: [P(2, 'a', '2 rijen'), P(1, 'b', '1 rij erbij')],
+      steps: [two, St('3 rijen', `${2 * g} + ${g}`, 3 * g)] };
+    case 5: return { idea: `5 rijen is de helft van 10 rijen.`, rows: [P(5, 'a', '5 rijen'), P(5, 'a', 'de andere helft', true)],
+      steps: [ten, St('5 rijen', `de helft van ${10 * g}`, 5 * g)] };
+    case 9: return { idea: `9 rijen is 10 rijen min 1 rij.`, rows: [P(9, 'a', '9 rijen'), P(1, 'a', 'deze rij gaat eraf', true)],
+      steps: [ten, St('9 rijen', `${10 * g} − ${g}`, 9 * g)] };
+    default: return { hard: true, idea: 'Een van de 6 lastige sommen. Opzoeken mag.',
+      rows: [P(5, 'a', '5 rijen'), P(f - 5, 'b', `nog ${f - 5} ${f - 5 === 1 ? 'rij' : 'rijen'}`)], steps: [] };
+  }
+}
+function plainRows(f) {
+  return f > 5 ? [{ n: 5, c: 'a', label: '5 rijen' }, { n: f - 5, c: 'b', label: `nog ${f - 5} ${f - 5 === 1 ? 'rij' : 'rijen'}` }]
+               : [{ n: f, c: 'a', label: `${f} ${f === 1 ? 'rij' : 'rijen'}` }];
+}
+
+/* ---------- uitleg-onderwerpen ---------- */
+const LESSONS = [
+  { id: 'swap', ic: '⇄', title: 'Omdraaien mag', groups: [],
+    text: ['7 × 3 is hetzelfde als 3 × 7.', 'Kies de kant die makkelijker is.', 'Zo hoef je maar 55 sommen te leren. Geen 100.'] },
+  { id: 'a', ic: '1', title: 'Keer 1 en keer 10', groups: [1, 10],
+    text: ['1 rij van 7 is 7.', '10 rijen van 7: zet een 0 achter de 7.', 'Dat is 70.'] },
+  { id: 'b', ic: '2', title: 'Keer 2 en keer 4', groups: [2, 4],
+    text: ['2 rijen van 7: tel 7 + 7.', '4 rijen: tel 2 rijen plus 2 rijen.', '14 + 14 = 28.'] },
+  { id: 'c', ic: '5', title: 'Keer 5 en keer 9', groups: [5, 9],
+    text: ['Begin bij 10 rijen.', '5 rijen is de helft daarvan.', '9 rijen is 10 rijen min 1 rij.'] },
+  { id: 'd', ic: '3', title: 'Keer 3', groups: [3],
+    text: ['3 rijen is 2 rijen plus 1 rij.', '3 × 7: eerst 7 + 7 = 14.', 'Dan 14 + 7 = 21.'] },
+  { id: 'e', ic: '6', title: 'De 6 lastige sommen', groups: [6, 7, 8],
+    text: ['Ken je de rest? Dan blijven er maar 6 over.', 'Die mag je gewoon opzoeken.', 'Door ze vaak te zien, onthoud je ze vanzelf beter.'] },
+];
+const groupFacts = groups => FACTS.filter(f => groups.includes(f.f));
+
+/* ---------- weergave-hulpjes ---------- */
+let V = { name: 'home' };
+let INPUT = null;
+const $app = document.getElementById('app');
+const canSay = 'speechSynthesis' in window;
+
+function dotsHTML(rows, g) {
+  const avail = Math.min(window.innerWidth, 560) - 72;
+  const size = Math.max(10, Math.min(24, Math.floor(avail / (g + 1.6) - 4)));
+  let h = `<div class="dots" style="--d:${size}px"><div>`;
+  rows.forEach(p => {
+    h += '<div class="dgroup">';
+    if (p.label) h += `<div class="dlabel">${p.label}</div>`;
+    for (let r = 0; r < p.n; r++) {
+      h += '<div class="drow">';
+      for (let c = 0; c < g; c++) h += `<span class="dot ${p.ghost ? 'ghost' : 'c-' + p.c}${c === 5 ? ' gap' : ''}"></span>`;
+      h += '</div>';
+    }
+    h += '</div>';
+  });
+  return h + '</div></div>';
+}
+function keypadHTML(extra, comma) {
+  let h = '<div class="keypad">';
+  for (let n = 1; n <= 9; n++) h += `<button data-act="key" data-k="${n}">${n}</button>`;
+  if (comma) h += `<button data-act="key" data-k=",">,</button><button data-act="key" data-k="0">0</button><button data-act="key" data-k="del" aria-label="Wissen">⌫</button><button data-act="key" data-k="ok" class="ok wide">OK</button>`;
+  else h += `<button data-act="key" data-k="del" aria-label="Wissen">⌫</button><button data-act="key" data-k="0">0</button><button data-act="key" data-k="ok" class="ok">OK</button>`;
+  h += '</div>';
+  if (extra) h += `<div class="under">${extra}</div>`;
+  return h;
+}
+const ansBox = () => '<span id="ans" class="ansbox">&nbsp;</span>';
+function setInput(submit, comma) { INPUT = { val: '', submit, comma: !!comma }; }
+function updateAns() { const el = document.getElementById('ans'); if (el && INPUT) el.textContent = INPUT.val || ' '; }
+function pressKey(k) {
+  if (!INPUT) return;
+  if (k === 'del') INPUT.val = INPUT.val.slice(0, -1);
+  else if (k === 'ok') {
+    if (INPUT.val === '' || INPUT.val === ',') return;
+    const v = parseFloat(INPUT.val.replace(',', '.')), fn = INPUT.submit;
+    INPUT = null; fn(v); return;
+  }
+  else if (k === ',') { if (INPUT.comma && !INPUT.val.includes(',')) INPUT.val = (INPUT.val || '0') + ','; }
+  else if (INPUT.val.length < (INPUT.comma ? 8 : 3)) INPUT.val = (INPUT.val === '0' ? '' : INPUT.val) + k;
+  updateAns();
+}
+function topBar(title, backTo) {
+  return `<div class="top"><button class="iconbtn" data-act="go" data-to="${backTo || 'home'}" aria-label="Terug">←</button>
+    <div class="title">${title}</div>${canSay ? '<button class="iconbtn" data-act="say" aria-label="Voorlezen">🔊</button>' : ''}</div>`;
+}
+function sayScreen() {
+  if (!canSay) return;
+  const txt = [...$app.querySelectorAll('.say')].map(e => e.textContent.trim()).join('. ')
+    .replace(/×/g, ' keer ').replace(/÷/g, ' gedeeld door ').replace(/−/g, ' min ').replace(/%/g, ' procent').replace(/€/g, ' euro ');
+  const u = new SpeechSynthesisUtterance(txt);
+  u.lang = 'nl-NL'; u.rate = 0.9;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* ---------- voordoen (gedeeld): 1 stap per tik, dan zelf het antwoord typen ---------- */
+function makeWalk(x, y, onDone, opts) {
+  opts = opts || {};
+  const fact = factOf(x, y), st = strategy(fact.f, fact.g);
+  const all = opts.all || !st.steps.length;
+  return { x, y, f: fact.f, g: fact.g, st, shown: all ? st.steps.length : 0, phase: all ? 'type' : 'demo',
+    retry: false, onDone, title: opts.title || '', lead: opts.lead || '' };
+}
+function renderWalk(W) {
+  const ans = W.x * W.y;
+  let h = '';
+  if (W.title) h += `<div class="tag">${W.title}</div>`;
+  if (W.lead) h += `<p class="soft say">${W.lead}</p>`;
+  h += `<div class="big-q say">${W.x} × ${W.y}</div>`;
+  if (W.x !== W.f && W.x !== W.y) h += `<p class="note center say">${W.x} × ${W.y} is hetzelfde als ${W.f} × ${W.g}.</p>`;
+  h += `<p class="idea say">${W.st.idea}</p>`;
+  h += dotsHTML(W.st.rows, W.g);
+  if (W.shown) {
+    h += '<ol class="steps">';
+    W.st.steps.slice(0, W.shown).forEach(s => { h += `<li class="say"><span class="sl">${s.l}</span>${s.m} = <b>${s.a}</b></li>`; });
+    h += '</ol>';
+  }
+  if (W.phase === 'demo') {
+    h += `<button class="btn" data-act="walkStep" data-primary>${W.shown === 0 ? 'Laat zien hoe' : 'Volgende stap'}</button>`;
+  } else {
+    h += `<div class="result say">${W.x} × ${W.y} = <b>${ans}</b></div>`;
+    h += `<p class="center ${W.retry ? 'soft' : 'sub'}">${W.retry ? `Typ ${ans}.` : 'Typ het antwoord nu zelf.'}</p>`;
+    h += `<div class="big-q mid">${W.x} × ${W.y} = ${ansBox()}</div>` + keypadHTML();
+    setInput(v => { if (v === ans) W.onDone(); else { W.retry = true; render(); } });
+  }
+  return h;
+}
+
+/* ---------- tafels oefenen ---------- */
+function mkItem(f, isNew) {
+  const swap = Math.random() < 0.5;
+  return { key: f.key, x: swap ? f.b : f.a, y: swap ? f.a : f.b, isNew, req: false, fromNew: false };
+}
+function startPractice() {
+  const t = today(), fs = f => S.facts[f.key];
+  const intro = FACTS.filter(f => S.facts[f.key]);
+  const due = intro.filter(f => fs(f).due <= t).sort((p, q) => fs(p).box - fs(q).box || fs(p).due - fs(q).due);
+  const learning = intro.filter(f => fs(f).box <= 1).length;
+  const fresh = FACTS.filter(f => !S.facts[f.key]);
+  const goingWell = S.lastAcc === null || S.lastAcc >= 0.8;
+  const newList = learning < 3 && goingWell ? fresh.slice(0, 2) : [];
+  let items = due.slice(0, SESSION_SIZE - newList.length * 2).map(f => mkItem(f, false));
+  if (items.length < 8 - newList.length * 2) {
+    const extra = shuffle(intro.filter(f => fs(f).due > t)).sort((p, q) => fs(p).box - fs(q).box)
+      .slice(0, 8 - newList.length * 2 - items.length);
+    items.push(...extra.map(f => mkItem(f, false)));
+  }
+  items = shuffle(items);
+  if (newList.length) items.splice(Math.min(1, items.length), 0, mkItem(newList[0], true));
+  V = { name: 'practice', items, idx: 0, phase: null, pendingNew: newList.slice(1), showDots: S.settings.dots,
+    stats: { done: 0, first: 0, meteen: 0, newc: 0 } };
+  enterItem();
+}
+function enterItem() {
+  const it = V.items[V.idx];
+  V.walk = null;
+  if (!it) { finishPractice(); return; }
+  if (it.isNew) {
+    if (!S.facts[it.key]) { S.facts[it.key] = { box: 0, due: today(), seen: 0, right: 0 }; save(); }
+    V.stats.newc++;
+    V.phase = 'intro';
+    V.walk = makeWalk(it.x, it.y, () => {
+      // straks nog een keer vragen, zonder hulp
+      const check = mkItem(factOf(it.x, it.y), false); check.fromNew = true;
+      V.items.splice(Math.min(V.items.length, V.idx + 3), 0, check);
+      advance();
+    }, { title: 'Nieuwe som' });
+  } else V.phase = 'q';
+  render();
+}
+function recordResult(it, kind) {
+  if (it.req) return;
+  const fs = S.facts[it.key], t = today();
+  fs.seen++; V.stats.done++;
+  if (kind === 'meteen' || kind === 'rekenen') {
+    fs.right++; V.stats.first++;
+    if (kind === 'meteen') V.stats.meteen++;
+    if (fs.box === 0) { fs.box = 1; fs.due = t + 1; }
+    else if (kind === 'meteen') { if (fs.due <= t) { fs.box = Math.min(5, fs.box + 1); fs.due = t + INTERVAL[fs.box]; } }
+    else fs.due = Math.max(fs.due, t + 1);
+    if (it.fromNew && V.pendingNew.length) V.items.splice(Math.min(V.items.length, V.idx + 3), 0, mkItem(V.pendingNew.shift(), true));
+  } else { fs.box = Math.min(fs.box, 1); fs.due = t; }
+  save();
+}
+function requeue(it) {
+  if (it.req) return;
+  V.items.splice(Math.min(V.items.length, V.idx + 4), 0, Object.assign({}, it, { req: true, isNew: false, fromNew: false }));
+}
+function answerPractice(v) {
+  const it = V.items[V.idx], ans = it.x * it.y;
+  if (v === ans) {
+    if (it.req) { V.phase = 'rightReq'; render(); const ref = V, i = V.idx; setTimeout(() => { if (V === ref && V.idx === i && V.phase === 'rightReq') advance(); }, 1000); return; }
+    V.phase = 'right'; render(); return;
+  }
+  recordResult(it, 'fout'); requeue(it);
+  V.phase = 'wrong'; V.refuse = true;
+  V.walk = makeWalk(it.x, it.y, advance, { all: true, title: 'Samen bekijken', lead: `Nog niet. Het is ${ans}. Zo kom je erop:` });
+  render();
+}
+function advance() { V.idx++; enterItem(); }
+function finishPractice() {
+  S.stats.sessions++; S.last = today();
+  if (V.stats.done >= 5) S.lastAcc = V.stats.first / V.stats.done;
+  save(); V.rosetteSvg = award(); V.phase = 'done'; render();
+}
+const PRAISE_BASE = ['Klopt.', 'Goed.', 'Precies.', 'Mooi gesprongen.', 'Netjes.'];
+const praise = () => pick(S.name ? [...PRAISE_BASE, `Goed zo, ${esc(S.name)}.`] : PRAISE_BASE);
+function renderPractice() {
+  const total = V.items.length, it = V.items[V.idx];
+  let h = topBar('Tafels oefenen');
+  if (V.phase === 'done') {
+    const s = V.stats;
+    h += `<div class="card center">${V.rosetteSvg || ''}<h2 class="say">Parcours uitgereden${S.name ? ', ' + esc(S.name) : ''}!</h2>
+      <p class="say">Je krijgt een rozet.</p>
+      <p class="say">Je deed ${s.done} sommen.</p>
+      <p class="say">${s.first} had je in één keer goed.</p>
+      ${s.newc ? `<p class="say">Nieuw geleerd: ${s.newc}.</p>` : ''}
+      <p class="sub small say">Kort en vaak werkt het best. Morgen weer een rondje?</p>
+      <button class="btn" data-act="go" data-to="home" data-primary>Klaar</button>
+      <button class="btn secondary" data-act="go" data-to="grid">Bekijk je tafelkaart</button></div>`;
+    return h;
+  }
+  const cleared = V.idx + (V.phase === 'right' || V.phase === 'rightReq' ? 1 : 0);
+  const from = V.horsePos == null ? cleared : V.horsePos;
+  h += trackHTML(cleared, total, from);
+  if (from !== cleared) moveRunner(cleared, total, 'jump');
+  else if (V.refuse) moveRunner(null, total, 'refuse');
+  V.refuse = false; V.horsePos = cleared;
+  if (V.walk) return h + `<div class="card">${renderWalk(V.walk)}</div>`;
+  const fact = factOf(it.x, it.y), ans = it.x * it.y;
+  h += '<div class="card">';
+  if (it.req) h += '<div class="tag">Nog een keer</div>';
+  if (V.phase === 'right' || V.phase === 'rightReq') {
+    h += `<div class="big-q say">${it.x} × ${it.y} = ${ans}</div><div class="ok-msg say">${praise()}</div>`;
+    if (V.phase === 'right') h += `<p class="center sub say">Wist je het meteen?</p><div class="row">
+      <button class="btn" data-act="result" data-k="meteen" data-primary>Wist ik meteen</button>
+      <button class="btn secondary" data-act="result" data-k="rekenen">Moest ik uitrekenen</button></div>`;
+    return h + '</div>';
+  }
+  h += `<div class="big-q say">${it.x} × ${it.y} = ${ansBox()}</div>`;
+  if (V.showDots) h += dotsHTML(plainRows(fact.f), fact.g);
+  h += keypadHTML(`<button class="btn secondary" data-act="toggleDots">${V.showDots ? 'Stippen weg' : 'Stippen'}</button>
+    <button class="btn secondary" data-act="help">${isHard(fact.f) ? 'Opzoeken' : 'Hulp'}</button>`);
+  h += '</div>';
+  setInput(answerPractice);
+  return h;
+}
+
+/* ---------- uitleg ---------- */
+function renderLearn() {
+  let h = topBar('Zo werken de tafels');
+  h += `<p class="sub say">Je hoeft de tafels niet te stampen. Met een paar trucs reken je ze uit.</p><div class="menu">`;
+  LESSONS.forEach(l => {
+    const n = l.groups.length ? groupFacts(l.groups).length : 0;
+    h += `<button data-act="lesson" data-id="${l.id}"><span class="ic">${l.ic}</span><span><b>${l.title}</b>${n ? `<span class="sub">${n} ${n === 1 ? 'som' : 'sommen'}</span>` : ''}</span></button>`;
+  });
+  return h + '</div>';
+}
+function renderLesson() {
+  const l = V.lesson;
+  let h = topBar(l.title, 'learn');
+  if (V.walk) return h + `<div class="card">${renderWalk(V.walk)}</div>`;
+  h += '<div class="card">' + l.text.map(t => `<p class="say">${t}</p>`).join('');
+  if (l.id === 'swap') {
+    h += dotsHTML([{ n: 3, c: 'a', label: '3 rijen van 7' }], 7) + dotsHTML([{ n: 5, c: 'b', label: '7 rijen van 3' }, { n: 2, c: 'b' }], 3)
+      + '<p class="center sub say">Allebei 21 stippen.</p>';
+  } else if (l.id === 'e') {
+    h += '<div class="hardlist">' + groupFacts(l.groups).map(f => `<div>${f.f} × ${f.g} = <b>${f.f * f.g}</b></div>`).join('') + '</div>';
+  }
+  h += `<button class="btn" data-act="lessonTry" data-primary>Bekijk een voorbeeld</button></div>`;
+  return h;
+}
+function lessonExample(l) {
+  if (l.id === 'swap') return [7, 3];
+  const facts = groupFacts(l.groups).filter(f => f.g >= 3);
+  const f = pick(facts.length ? facts : groupFacts(l.groups));
+  return [f.f, f.g];
+}
+
+/* ---------- tafelkaart ---------- */
+function renderGrid() {
+  let h = topBar('Mijn tafelkaart');
+  h += `<p class="sub say">Tik op een som. Dan zie je hoe het werkt.</p>`;
+  h += '<table class="grid"><tr><th>×</th>';
+  for (let c = 1; c <= 10; c++) h += `<th>${c}</th>`;
+  h += '</tr>';
+  for (let r = 1; r <= 10; r++) {
+    h += `<tr><th>${r}</th>`;
+    for (let c = 1; c <= 10; c++) {
+      const f = factOf(r, c);
+      h += `<td class="l${level(f.key)}${c < r ? ' mirror' : ''}${isHard(f.f) ? ' hard' : ''}" data-act="cell" data-x="${r}" data-y="${c}">${r * c}</td>`;
+    }
+    h += '</tr>';
+  }
+  h += `</table><div class="legend"><span><i style="background:var(--line)"></i>nog niet geoefend</span>
+    <span><i style="background:var(--warm-soft)"></i>bezig</span><span><i style="background:var(--accent-soft)"></i>zit erin</span>
+    <span><i style="outline:2px dashed var(--warm);outline-offset:-2px"></i>lastig: opzoeken mag</span></div>
+    <p class="sub small say">De lichte vakjes zijn hetzelfde als de andere kant. Dat is omdraaien.</p>
+    <div class="card small"><b class="say">Opzoeken is gewoon toegestaan.</b>
+    <span class="say">Bij het rekenexamen op het mbo mag iedereen een rekenmachine en een rekenkaart gebruiken. Ook zonder verklaring.</span></div>`;
+  return h;
+}
+function renderGridWalk() { return topBar('Uitrekenen', 'grid') + `<div class="card">${renderWalk(V.walk)}</div>`; }
+
+/* ---------- plus en min tot 100 (basis) ---------- */
+function basisItem() {
+  const type = pick(['dubbel', 'over', 'min', 'helft']);
+  if (type === 'dubbel') { const d = pick([6, 7, 8, 9, 12, 14, 15, 16, 18, 24, 25, 28, 35]); return { q: `${d} + ${d}`, a: 2 * d, tip: d >= 10 ? `${d - d % 10} + ${d - d % 10} = ${2 * (d - d % 10)}. En ${d % 10} + ${d % 10} = ${2 * (d % 10)}. Samen ${2 * d}.` : '' }; }
+  if (type === 'over') {
+    const a = pick([14, 16, 18, 24, 25, 27, 28, 35, 36, 45, 48]);
+    const r = a % 10, b = pick([...Array(7)].map((_, i) => i + 3).filter(x => r + x > 10));
+    const to = 10 - r;
+    return { q: `${a} + ${b}`, a: a + b, tip: `${a} + ${to} = ${a + to}. Dan nog ${b - to} erbij.` };
+  }
+  if (type === 'min') { const t = pick([20, 30, 40, 50, 60, 70, 80, 90]), b = pick([2, 3, 4, 5, 6, 7, 8, 9]); return { q: `${t} − ${b}`, a: t - b, tip: `${t} − 10 = ${t - 10}. Dan ${10 - b} terug erbij.` }; }
+  const n = pick([20, 30, 40, 50, 60, 70, 80, 90]); return { q: `de helft van ${n}`, a: n / 2, tip: n % 20 ? `De helft van ${n - 10} is ${(n - 10) / 2}. Plus 5.` : '' };
+}
+function startBasis() {
+  const items = []; for (let i = 0; i < 10; i++) items.push(basisItem());
+  V = { name: 'basis', items, idx: 0, phase: 'q', good: 0 };
+  render();
+}
+function renderBasis() {
+  let h = topBar('Plus en min tot 100');
+  if (V.idx >= V.items.length) {
+    const ok = V.good >= 8;
+    return h + `<div class="card center"><h2 class="say">Klaar</h2><p class="say">${V.good} van de 10 goed.</p>
+      <p class="say">${ok ? 'Plussen en minnen gaat goed. Dat helpt bij de tafels.' : 'Dit is nog lastig. Dat maakt de tafels ook zwaar. Gebruik bij de tussenstappen gerust je rekenmachine. En oefen dit vaker.'}</p>
+      <button class="btn" data-act="basis" data-primary>Nog een rondje</button><button class="btn secondary" data-act="go" data-to="home">Klaar</button></div>`;
+  }
+  const it = V.items[V.idx];
+  h += `<div class="progress-line"><div class="bar"><i style="width:${V.idx * 10}%"></i></div>${V.idx + 1} / 10</div><div class="card">`;
+  if (V.phase === 'right') return h + `<div class="big-q mid say">${it.q} = ${it.a}</div><div class="ok-msg say">${praise()}</div><button class="btn" data-act="basisNext" data-primary>Volgende</button></div>`;
+  if (V.phase === 'wrong') return h + `<div class="big-q mid say">${it.q} = ${it.a}</div><p class="soft say">Nog niet. Het is ${it.a}.${it.tip ? ' ' + it.tip : ''}</p><button class="btn" data-act="basisNext" data-primary>Volgende</button></div>`;
+  h += `<div class="big-q mid say">${it.q} = ${ansBox()}</div>` + keypadHTML() + '</div>';
+  setInput(v => { if (v === it.a) { V.good++; V.phase = 'right'; } else V.phase = 'wrong'; render(); });
+  return h;
+}
+
+/* ---------- rekenen voor je opleiding (mbo, dierverzorging) ---------- */
+const choice = (q, opts, ok, why) => ({ kind: 'choice', q, opts, ok, why });
+const estimate = (a, why) => {
+  const opts = shuffle([a / 10, a, a * 10]);
+  return { kind: 'choice', q: 'Schat eerst. Wat komt er ongeveer uit?', opts: opts.map(fmt), ok: opts.indexOf(a), why, est: true };
+};
+const calc = (som, a, unit, q) => ({ kind: 'calc', som, a, unit, q: q || 'Reken uit. Gebruik de rekenmachine.' });
+const nice = n => n < 10 ? n : Math.round(n / 10) * 10;
+const MUL_T = [
+  (a, b) => [`Een paard krijgt ${a} wortels per dag.`, `Hoeveel wortels zijn dat in ${b} dagen?`, 'wortels'],
+  (a, b) => [`Er staan ${b} paarden in de stal. Elk paard krijgt ${a} scheppen krachtvoer.`, 'Hoeveel scheppen schep je op?', 'scheppen'],
+  (a, b) => [`Een paard poetsen duurt ${a} minuten. Je poetst ${b} paarden.`, 'Hoeveel minuten ben je bezig?', 'minuten'],
+  (a, b) => [`Een pony krijgt ${a} kilo hooi per dag.`, `Hoeveel kilo is dat in ${b} dagen?`, 'kilo'],
+  (a, b) => [`Een konijn krijgt ${a} handjes hooi per dag.`, `Hoeveel handjes zijn dat in ${b} dagen?`, 'handjes'],
+  (a, b) => [`Je verzorgt ${b} cavia's. Elke cavia krijgt ${a} stukjes paprika.`, 'Hoeveel stukjes snijd je?', 'stukjes'],
+  (a, b) => [`Eén hok schoonmaken duurt ${a} minuten. Je doet ${b} hokken.`, 'Hoeveel minuten ben je bezig?', 'minuten'],
+  (a, b) => [`In de stal staan ${b} rijen. Elke rij heeft ${a} boxen.`, 'Hoeveel boxen zijn er?', 'boxen'],
+];
+const DIV_T = [
+  (p, b) => [`Je hebt ${p} appels. Je verdeelt ze eerlijk over ${b} paarden.`, 'Hoeveel appels krijgt elk paard?', 'appels'],
+  (p, b) => [`Een baal hooi heeft ${p} partjes. Een paard krijgt ${b} partjes per dag.`, 'Hoeveel dagen doe je met de baal?', 'dagen'],
+  (p, b) => [`Er zijn ${p} ruiters voor de rijles. In elke groep passen er ${b}.`, 'Hoeveel groepen heb je nodig?', 'groepen'],
+  (p, b) => [`Je hebt ${p} wortels. Je verdeelt ze over ${b} konijnen.`, 'Hoeveel wortels krijgt elk konijn?', 'wortels'],
+  (p, b) => [`Een zak voer heeft ${p} schepjes. De hond eet ${b} schepjes per dag.`, 'Hoeveel dagen doe je met de zak?', 'dagen'],
+  (p, b) => [`Er zijn ${p} visjes. In elk aquarium gaan er ${b}.`, 'Hoeveel aquaria heb je nodig?', 'aquaria'],
+];
+const GEN = {
+  voer() {
+    if (Math.random() < 0.5) {   // paard: mineralen per 100 kilo
+      const per = pick([10, 20, 30, 50]), w = pick([300, 400, 500, 600]), n = w / 100, a = n * per;
+      return { text: [`Op de emmer staat: ${per} gram mineralen per 100 kilo lichaamsgewicht.`, `Het paard weegt ${w} kilo.`, 'Hoeveel gram mineralen krijgt het paard?'],
+        rule: 'Reken eerst uit hoe vaak 100 kilo in het gewicht past.',
+        steps: [calc(`${w} ÷ 100`, n, 'keer 100 kilo', `Hoe vaak past 100 kilo in ${w} kilo?`),
+          calc(`${n} × ${per}`, a, 'gram', `Elke 100 kilo krijgt ${per} gram. Hoeveel gram is dat samen?`)], answer: `${fmt(a)} gram mineralen` };
+    }
+    const dier = pick(['hond', 'kat']);
+    const r = pick([10, 15, 20, 25, 30]), w = dier === 'kat' ? pick([3, 4, 5, 6]) : pick([6, 8, 12, 15, 20, 25, 30]), a = r * w;
+    return { text: [`Op het etiket staat: ${r} gram voer per kilo per dag.`, `De ${dier} weegt ${w} kilo.`, 'Hoeveel gram voer krijgt hij per dag?'],
+      steps: [choice('Wat moet je doen?', ['× keer', '÷ delen', '+ plus'], 0, `Elke kilo krijgt ${r} gram. Dus ${w} × ${r}.`),
+        estimate(a, `Reken met ronde getallen: ${nice(w)} × ${nice(r)} = ${nice(w) * nice(r)}.`),
+        calc(`${w} × ${r}`, a, 'gram')], answer: `${fmt(a)} gram per dag` };
+  },
+  tabel() {
+    const d = pick([
+      ['paarden', 'paard', 'kilo hooi', 'kilo', [6, 7, 8, 9, 10, 12]], ['paarden', 'paard', 'kilo hooi', 'kilo', [6, 8, 10]],
+      ['pony\'s', 'pony', 'kilo hooi', 'kilo', [3, 4, 5, 6]],
+      ['konijnen', 'konijn', 'gram voer', 'gram', [25, 50, 75]], ['honden', 'hond', 'gram brokken', 'gram', [150, 200, 250]]]);
+    const n1 = pick([2, 3, 4]), p = pick(d[4]), t1 = n1 * p, n2 = pick([5, 6, 7, 8, 10]);
+    return { text: [`Voor ${n1} ${d[0]} heb je ${t1} ${d[2]} per dag nodig.`, `Hoeveel ${d[2]} is dat voor ${n2} ${d[0]}?`],
+      rule: `Maak een verhoudingstabel. Reken eerst uit wat 1 ${d[1]} krijgt.`,
+      table: { head: [d[0], d[3]], cols: [[n1, t1], [1, { s: 0 }], [n2, { s: 1 }]] },
+      steps: [calc(`${t1} ÷ ${n1}`, p, `${d[3]} voor 1 ${d[1]}`, `Hoeveel ${d[2]} krijgt 1 ${d[1]}?`),
+        calc(`${p} × ${n2}`, p * n2, d[3], `Hoeveel is dat voor ${n2} ${d[0]}?`)], answer: `${fmt(p * n2)} ${d[2]}` };
+  },
+  eenheden() {
+    const v = pick(['kg-g', 'g-kg', 'l-ml', 'ml-l']);
+    const groot = v === 'kg-g' || v === 'l-ml';
+    let n, text, unit, rule;
+    if (v === 'kg-g') { n = pick([0.5, 1.5, 2, 2.5, 3, 4]); text = [`Een paard krijgt ${fmt(n)} kilo krachtvoer.`, 'Hoeveel gram is dat?']; unit = 'gram'; rule = '1 kilo = 1000 gram'; }
+    if (v === 'g-kg') { n = pick([250, 500, 750, 1500, 2000]); text = [`Je weegt ${n} gram hooi af.`, 'Hoeveel kilo is dat?']; unit = 'kilo'; rule = '1 kilo = 1000 gram'; }
+    if (v === 'l-ml') { n = pick([0.25, 0.5, 1.5, 2, 2.5]); text = [`De drinkfles is ${fmt(n)} liter.`, 'Hoeveel ml is dat?']; unit = 'ml'; rule = '1 liter = 1000 ml'; }
+    if (v === 'ml-l') { n = pick([250, 500, 750, 1500]); text = [`Je doet ${n} ml olie door het voer van het paard.`, 'Hoeveel liter is dat?']; unit = 'liter'; rule = '1 liter = 1000 ml'; }
+    const a = groot ? n * 1000 : n / 1000;
+    return { text, rule,
+      steps: [choice('Wat moet je doen?', ['× 1000', '÷ 1000'], groot ? 0 : 1,
+        groot ? `${unit === 'gram' ? 'Gram' : 'Ml'} is kleiner. Dan krijg je een groter getal. Dus × 1000.`
+              : `${unit === 'kilo' ? 'Kilo' : 'Liter'} is groter. Dan krijg je een kleiner getal. Dus ÷ 1000.`),
+        calc(`${fmt(n)} ${groot ? '×' : '÷'} 1000`, a, unit)], answer: `${fmt(a)} ${unit}` };
+  },
+  procent() {
+    const v = pick(['groente', 'korting', 'hokken', 'hooi', 'veulen', 'springles']);
+    let n, text, unit, pct;
+    if (v === 'hooi') { n = pick([8, 10, 12, 14, 16]); pct = 50; text = [`Een paard krijgt ${n} kilo hooi per dag.`, '50% krijgt het in de ochtend.', 'Hoeveel kilo is dat?']; unit = 'kilo'; }
+    if (v === 'veulen') { n = pick([400, 450, 500, 600]); pct = 10; text = [`Een merrie weegt ${n} kilo.`, 'Haar veulen weegt bij de geboorte ongeveer 10% daarvan.', 'Hoeveel kilo weegt het veulen?']; unit = 'kilo'; }
+    if (v === 'springles') { n = pick([12, 16, 20, 24, 40]); pct = 25; text = [`Deze maand zijn er ${n} rijlessen.`, '25% daarvan is een springles.', 'Hoeveel springlessen zijn dat?']; unit = 'lessen'; }
+    if (v === 'groente') { n = pick([600, 800, 900, 1000, 1200]); pct = 10; text = [`Een cavia weegt ${n} gram.`, 'Hij krijgt elke dag 10% van zijn gewicht aan groente.', 'Hoeveel gram groente is dat?']; unit = 'gram'; }
+    if (v === 'korting') { n = pick([12, 16, 20, 24, 40, 60, 80]); pct = 25; text = [`Een zak voer kost € ${n}.`, 'Je krijgt 25% korting.', 'Hoeveel euro korting is dat?']; unit = 'euro'; }
+    if (v === 'hokken') { n = pick([16, 20, 24, 30, 40, 50]); pct = 50; text = [`Er zijn ${n} hokken.`, '50% is al schoon.', 'Hoeveel hokken zijn al schoon?']; unit = 'hokken'; }
+    const d = { 50: 2, 25: 4, 10: 10 }[pct], name = { 50: 'de helft', 25: 'een kwart', 10: 'een tiende' }[pct];
+    return { text, rule: '50% = de helft. 25% = een kwart. 10% = een tiende.',
+      steps: [choice('Waardoor deel je?', ['÷ 2', '÷ 4', '÷ 10'], [2, 4, 10].indexOf(d), `${pct}% is ${name}. Dus ÷ ${d}.`),
+        calc(`${n} ÷ ${d}`, n / d, unit)], answer: `${fmt(n / d)} ${unit}` };
+  },
+  dosis() {
+    if (Math.random() < 0.5) {   // paard: ontwormingspasta
+      const w = pick([350, 400, 450, 500, 550, 600]), a = w / 50;
+      return { text: [`Een paard weegt ${w} kilo.`, 'Op de ontwormingspasta staat: 1 streepje per 50 kilo.'],
+        foot: 'In het echt controleert de dierenarts of je begeleider altijd de dosis.',
+        steps: [choice('Hoeveel streepjes geef je? Wat moet je doen?', ['× keer', '÷ delen', '+ plus'], 1, `Je kijkt hoe vaak 50 kilo in ${w} kilo past. Dat is delen: ${w} ÷ 50.`),
+          calc(`${w} ÷ 50`, a, 'streepjes', 'Hoeveel streepjes geef je?')], answer: `${fmt(a)} streepjes` };
+    }
+    const r = pick([2, 5, 10]), w = pick([4, 5, 6, 8, 10, 12, 20, 25, 30]), mg = r * w;
+    const cs = [2, 4, 5, 10, 20, 25, 50].filter(c => mg % c === 0 && mg / c >= 1 && mg / c <= 10);
+    const c = pick(cs.length ? cs : [mg]);
+    return { text: [`Een hond weegt ${w} kilo.`, `Hij krijgt ${r} mg medicijn per kilo.`],
+      foot: 'In het echt controleert de dierenarts of je begeleider altijd de dosis.',
+      steps: [choice('Hoeveel mg krijgt hij? Wat moet je doen?', ['× keer', '÷ delen', '+ plus'], 0, `Elke kilo krijgt ${r} mg. Dus ${w} × ${r}.`),
+        calc(`${w} × ${r}`, mg, 'mg', 'Hoeveel mg krijgt hij?'),
+        calc(`${mg} ÷ ${c}`, mg / c, 'ml', `In 1 ml zit ${c} mg. Hoeveel ml geef je?`)], answer: `${fmt(mg)} mg, dat is ${fmt(mg / c)} ml` };
+  },
+  tijd() {
+    if (Math.random() < 0.5) {   // hoefsmid
+      const w = pick([2, 3, 4, 5, 6, 8, 10]), i = pick([6, 7, 8]);
+      return { text: [`De hoefsmid kwam in week ${w}.`, `Hij komt elke ${i} weken.`],
+        steps: [calc(`${w} + ${i}`, w + i, '', 'In welke week komt hij weer?'), calc(`${w + i} + ${i}`, w + 2 * i, '', 'En in welke week komt hij daarna?')],
+        answer: `in week ${w + i} en week ${w + 2 * i}` };
+    }
+    const i = pick([4, 6, 8, 12]), s = pick([6, 7, 8]);
+    return { text: [`Een dier krijgt elke ${i} uur een medicijn.`, `De eerste keer is om ${s} uur.`],
+      steps: [calc(`${s} + ${i}`, s + i, 'uur', 'Hoe laat is de volgende keer? Typ alleen het uur.'),
+        calc(`24 ÷ ${i}`, 24 / i, 'keer', 'Hoe vaak is dat per dag? Een dag heeft 24 uur.')], answer: `om ${s + i} uur, ${24 / i} keer per dag` };
+  },
+  keer() {
+    const f = pick(FACTS.filter(x => x.a >= 2 && x.b <= 10));
+    const swap = Math.random() < 0.5, a = swap ? f.b : f.a, b = swap ? f.a : f.b;
+    if (Math.random() < 0.5) {
+      const [t1, t2, unit] = pick(MUL_T)(a, b);
+      return { text: [t1, t2], steps: [choice('Wat moet je doen?', ['× keer', '÷ delen'], 0, `${b} keer hetzelfde. Dat is keer: ${b} × ${a}.`), calc(`${b} × ${a}`, a * b, unit)], answer: `${a * b} ${unit}` };
+    }
+    const p = a * b, [t1, t2, unit] = pick(DIV_T)(p, b);
+    return { text: [t1, t2], steps: [choice('Wat moet je doen?', ['× keer', '÷ delen'], 1, `Je verdeelt ${p} in gelijke delen. Dat is delen: ${p} ÷ ${b}.`), calc(`${p} ÷ ${b}`, a, unit)], answer: `${a} ${unit}` };
+  },
+};
+const TOPICS = [
+  { id: 'voer', ic: '🥣', title: 'Voer per dag', sub: 'Rekenen met het etiket' },
+  { id: 'tabel', ic: '▤', title: 'Verhoudingstabel', sub: 'Voer voor meer dieren' },
+  { id: 'eenheden', ic: '⚖', title: 'Gram, kilo, liter', sub: 'Omrekenen' },
+  { id: 'procent', ic: '%', title: 'Procenten', sub: '50%, 25% en 10%' },
+  { id: 'dosis', ic: '💊', title: 'Medicijnen', sub: 'Dosis per kilo' },
+  { id: 'tijd', ic: '⏱', title: 'Tijd', sub: 'Elke paar uur' },
+  { id: 'keer', ic: '×', title: 'Keer of delen?', sub: 'Korte verhaaltjessommen' },
+  { id: 'mix', ic: '🎲', title: 'Door elkaar', sub: 'Van alles wat' },
+];
+function renderMboMenu() {
+  let h = topBar('Rekenen voor je opleiding');
+  h += `<p class="sub say">Sommen uit de stal en de dierverzorging. Een rekenmachine mag. Dat mag op het examen ook.</p><div class="menu">`;
+  TOPICS.forEach(t => { h += `<button data-act="mboTopic" data-id="${t.id}"><span class="ic">${t.ic}</span><span><b>${t.title}</b><span class="sub">${t.sub}</span></span></button>`; });
+  return h + '</div>';
+}
+function newMbo(topic) {
+  const id = topic === 'mix' ? pick(Object.keys(GEN)) : topic;
+  V = { name: 'mbo', topic, prob: GEN[id](), si: 0, picked: null, tries: 0, revealed: false };
+  render();
+}
+function mboStepLine(st, p) {
+  if (st.kind === 'calc') return `${st.som} = <b>${fmt(st.a)}</b> ${st.unit}`;
+  return `${st.est ? 'Schatting: ongeveer' : 'Je doet:'} <b>${st.opts[st.ok]}</b>`;
+}
+function renderMbo() {
+  const p = V.prob, steps = p.steps;
+  let h = topBar('Rekenen voor je opleiding', 'mboMenu') + '<div class="card">';
+  h += p.text.map(t => `<p class="say" style="font-size:20px">${t}</p>`).join('');
+  if (p.rule) h += `<p class="note say">${p.rule}</p>`;
+  if (p.table) {
+    const tb = p.table;
+    h += '<table class="vt">';
+    tb.head.forEach((lab, r) => {
+      h += `<tr><th>${lab}</th>`;
+      tb.cols.forEach(col => {
+        const c = col[r];
+        if (typeof c === 'object') h += V.si > c.s ? `<td class="f">${fmt(steps[c.s].a)}</td>` : '<td class="q">?</td>';
+        else h += `<td>${fmt(c)}</td>`;
+      });
+      h += '</tr>';
+    });
+    h += '</table>';
+  }
+  if (V.si > 0) h += '<ul class="done-lines">' + steps.slice(0, V.si).map(s => `<li>✓ ${mboStepLine(s, p)}</li>`).join('') + '</ul>';
+  if (V.si >= steps.length) {
+    h += `<div class="ok-msg say">Antwoord: ${p.answer}</div>`;
+    if (p.foot) h += `<p class="sub small">${p.foot}</p>`;
+    h += `<button class="btn" data-act="mboNext" data-primary>Volgende som</button><button class="btn secondary" data-act="go" data-to="mboMenu">Ander onderwerp</button></div>`;
+    return h;
+  }
+  const st = steps[V.si];
+  if (st.kind === 'choice') {
+    h += `<p class="say"><b>${st.q}</b></p><div class="choice">`;
+    st.opts.forEach((o, i) => {
+      const cls = V.picked === null ? '' : i === st.ok ? 'right' : i === V.picked ? 'picked' : '';
+      h += `<button class="${cls}" data-act="mboPick" data-i="${i}" ${V.picked !== null ? 'disabled' : ''}>${o}</button>`;
+    });
+    h += '</div>';
+    if (V.picked !== null) {
+      h += `<p class="${V.picked === st.ok ? 'note' : 'soft'} say" style="margin-top:12px">${V.picked === st.ok ? 'Klopt.' : 'Het is ' + st.opts[st.ok] + '.'} ${st.why}</p>
+        <button class="btn" data-act="mboStep" data-primary>Verder</button>`;
+    }
+    return h + '</div>';
+  }
+  // calc-stap
+  h += `<p class="say"><b>${st.q}</b></p>`;
+  if (V.revealed) {
+    return h + `<p class="soft say">Het is ${fmt(st.a)} ${st.unit}. Kijk: ${st.som} = ${fmt(st.a)}.</p><button class="btn" data-act="mboStep" data-primary>Verder</button></div>`;
+  }
+  if (V.tries === 1) h += `<p class="soft say">Nog niet. Typ de som nog eens in de rekenmachine: ${st.som}.</p>`;
+  h += `<div class="big-q mid say">${st.som} = ${ansBox()}</div><p class="center sub">${st.unit}</p>`;
+  h += keypadHTML('<button class="btn secondary" data-act="calcOpen">Rekenmachine</button>', true) + '</div>';
+  setInput(v => {
+    if (same(v, st.a)) { V.si++; V.tries = 0; render(); return; }
+    V.tries++; if (V.tries >= 2) V.revealed = true; render();
+  }, true);
+  return h;
+}
+
+/* ---------- rekenmachine ---------- */
+let CALC = null;
+function renderCalc() {
+  let el = document.getElementById('calc');
+  document.body.classList.toggle('calc-open', !!CALC);
+  if (!CALC) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'calc'; document.body.appendChild(el);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) calcKey(b.dataset.c); });
+  }
+  const keys = ['C', '⌫', '÷', '×', '7', '8', '9', '−', '4', '5', '6', '+', '1', '2', '3', ',', '0', '='];
+  el.innerHTML = `<div class="calc-panel"><div class="calc-top"><b>Rekenmachine</b><span>${CALC.done && INPUT ? '<button data-c="use" class="use">Zet in antwoord</button>' : ''}<button data-c="close">Sluiten</button></span></div>
+    <div class="calc-disp">${CALC.expr || '0'}</div><div class="calc-keys">${keys.map(k =>
+      `<button data-c="${k}" class="${k === '=' ? 'eq' : ''}${'÷×−+'.includes(k) ? ' op' : ''}${k === '0' ? ' zero' : ''}">${k}</button>`).join('')}</div></div>`;
+}
+function calcEval(expr) {
+  const tokens = expr.split(/([+−×÷])/).filter(t => t !== '');
+  const nums = [], ops = [];
+  tokens.forEach((t, i) => { if (i % 2 === 0) nums.push(parseFloat(t.replace(',', '.'))); else ops.push(t); });
+  if (nums.some(isNaN) || nums.length !== ops.length + 1) return null;
+  for (let i = 0; i < ops.length;) {
+    if (ops[i] === '×' || ops[i] === '÷') {
+      if (ops[i] === '÷' && nums[i + 1] === 0) return null;
+      nums.splice(i, 2, ops[i] === '×' ? nums[i] * nums[i + 1] : nums[i] / nums[i + 1]); ops.splice(i, 1);
+    } else i++;
+  }
+  let r = nums[0];
+  ops.forEach((o, i) => { r = o === '+' ? r + nums[i + 1] : r - nums[i + 1]; });
+  return Math.round(r * 1e6) / 1e6;
+}
+function calcKey(k) {
+  if (!CALC) return;
+  const e = CALC.expr, last = e.slice(-1), isOp = c => '+−×÷'.includes(c);
+  if (k === 'close') { CALC = null; renderCalc(); return; }
+  if (k === 'use') { if (INPUT) { INPUT.val = CALC.expr.slice(0, 8); updateAns(); } CALC = null; renderCalc(); return; }
+  if (CALC.done && /[0-9,]/.test(k)) CALC.expr = '';
+  CALC.done = false;
+  if (k === 'C') CALC.expr = '';
+  else if (k === '⌫') CALC.expr = e.slice(0, -1);
+  else if (k === '=') { const r = calcEval(e); CALC.expr = r === null ? '' : String(r).replace('.', ','); CALC.done = r !== null; }
+  else if (isOp(k)) { if (e === '') return; CALC.expr = isOp(last) ? e.slice(0, -1) + k : e + k; }
+  else if (k === ',') { const cur = CALC.expr.split(/[+−×÷]/).pop(); if (!cur.includes(',')) CALC.expr += cur === '' ? '0,' : ','; }
+  else if (CALC.expr.length < 18) CALC.expr += k;
+  renderCalc();
+}
+
+/* ---------- spel: Galop naar het getal (getallenlijn schatten) ---------- */
+const GALOP_ROUNDS = 10;
+function startGalop(max) { V = { name: 'galop', max: max || null, round: 0, close: 0, guess: null }; if (max) nextGalop(); else render(); }
+function nextGalop() {
+  const m = V.max;
+  let t, label;
+  const known = FACTS.filter(f => f.a >= 2 && S.facts[f.key]);
+  if (m === 100 && known.length && Math.random() < 0.3) { const f = pick(known); t = f.a * f.b; label = `${f.a} × ${f.b}`; }
+  else if (m === 100) { t = 1 + Math.floor(Math.random() * 99); label = String(t); }
+  else { t = 10 * (1 + Math.floor(Math.random() * 99)); label = String(t); }
+  V.target = t; V.label = label; V.guess = null; V.round++;
+  render();
+}
+const nlLeft = (v, max) => 3 + (v / max) * 94;
+function galopTap(e, el) {
+  if (V.guess !== null) return;
+  const r = el.getBoundingClientRect();
+  const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0.03), 0.97);
+  const v = Math.round(((x * 100 - 3) / 94) * V.max);
+  V.guess = Math.min(Math.max(v, 0), V.max);
+  const d = Math.abs(V.guess - V.target) / V.max;
+  V.verdict = d <= 0.05 ? 'close' : d <= 0.1 ? 'near' : 'far';
+  if (V.verdict === 'close') V.close++;
+  render();
+}
+function renderGalop() {
+  let h = topBar('Galop naar het getal');
+  if (!V.max) {
+    return h + `<div class="card"><p class="say">Er staat een getal. Tik op de baan waar het ligt.</p><p class="say">Het paard galoppeert erheen.</p>
+      <p class="say">Er is geen tijd. Neem je rust.</p>
+      <button class="btn" data-act="galopStart" data-max="100" data-primary>Baan van 0 tot 100</button>
+      <button class="btn secondary" data-act="galopStart" data-max="1000">Baan van 0 tot 1000</button></div>`;
+  }
+  if (V.round > GALOP_ROUNDS) {
+    return h + `<div class="card center">${V.rosetteSvg}<h2 class="say">Goed gereden${S.name ? ', ' + esc(S.name) : ''}!</h2>
+      <p class="say">${V.close} keer was je heel dichtbij.</p><p class="say">Je krijgt een rozet.</p>
+      <button class="btn" data-act="galopStart" data-max="${V.max}" data-primary>Nog een keer</button>
+      <button class="btn secondary" data-act="go" data-to="home">Terug naar de stal</button></div>`;
+  }
+  const m = V.max;
+  h += `<div class="progress-line"><div class="bar"><i style="width:${(V.round - 1) * 10}%"></i></div>${V.round} / ${GALOP_ROUNDS}</div><div class="card">`;
+  h += `<p class="center say" style="font-size:20px">Waar ligt</p><div class="big-q say">${V.label}${V.label.includes('×') ? '' : ''}</div>`;
+  h += `<div class="nl" data-act="nlTap"><div class="line"></div>`;
+  for (let i = 0; i <= 10; i++) h += `<div class="tick${i % 5 ? ' s' : ''}" style="left:${nlLeft(i * m / 10, m)}%"></div>`;
+  [0, m / 2, m].forEach(v => { h += `<div class="lab" style="left:${nlLeft(v, m)}%">${v}</div>`; });
+  const startPos = V.guess === null ? 0 : 0;
+  h += `<div class="runner" id="runner" style="left:${nlLeft(startPos, m)}%"><span>🐎</span></div>`;
+  if (V.guess !== null) h += `<div class="target" style="left:${nlLeft(V.target, m)}%"><b>▼</b>${V.target}</div>`;
+  h += '</div>';
+  if (V.guess === null) {
+    h += `<p class="center sub say">Tik op de baan.</p>`;
+  } else {
+    const msg = V.verdict === 'close' ? 'Heel dichtbij!' : V.verdict === 'near' ? 'Goed in de buurt.' : 'Kijk waar het ligt.';
+    h += `<p class="${V.verdict === 'far' ? 'soft' : 'note'} center say">${msg} ${V.label.includes('×') ? `${V.label} = ${V.target}.` : ''} Jij tikte op ongeveer ${V.guess}.</p>
+      <button class="btn" data-act="galopNext" data-primary>${V.round === GALOP_ROUNDS ? 'Klaar' : 'Volgende'}</button>`;
+    const g = V.guess;
+    POST = () => { const r = document.getElementById('runner'); if (r) r.style.left = nlLeft(g, m) + '%'; };
+  }
+  return h + '</div>';
+}
+
+/* ---------- spel: Voerronde (voer afwegen met de weegschaal) ---------- */
+const HORSE_NAMES = ['Bella', 'Storm', 'Joep', 'Luna', 'Fleur', 'Dakota', 'Sterre', 'Max', 'Noor', 'Bink'];
+function voerTask(name) {
+  const type = pick(['gewicht', 'gewicht', 'per100', 'porties']);
+  const scoop = type === 'per100' ? pick([250, 500]) : pick([250, 500, 500, 1000]);
+  const scoopName = scoop === 1000 ? 'maatbeker van 1 kilo' : `schep van ${scoop} gram`;
+  const maxN = Math.floor(5000 / scoop);
+  let n, lines, hint, need;
+  if (type === 'per100') {
+    const w = pick([300, 400, 500, 600, 700]); n = w / 100;
+    lines = [`${name} weegt ${w} kilo.`, `${name} krijgt 1 schep per 100 kilo.`];
+    hint = `Tel in stappen van 100: 100, 200, 300 ... tot ${w}. Elke stap is 1 schep.`;
+    need = `1 schep per 100 kilo, en ${name} weegt ${w} kilo`;
+  } else if (type === 'porties') {
+    n = 2 + Math.floor(Math.random() * Math.min(5, maxN - 1)); const day = 2 * n * scoop;
+    lines = [`${name} krijgt ${fmt(day / 1000)} kilo krachtvoer per dag.`, 'De helft in de ochtend. De helft in de avond.', 'Maak de ochtendportie.'];
+    hint = `Eerst de helft: ${day} gram ÷ 2 = ${day / 2} gram. Kijk dan op de weegschaal.`;
+    need = `de helft van ${fmt(day / 1000)} kilo`;
+  } else {
+    n = 2 + Math.floor(Math.random() * Math.min(7, maxN - 1)); const tot = n * scoop;
+    const kg = Math.random() < 0.6;
+    lines = [`${name} krijgt ${kg ? fmt(tot / 1000) + ' kilo' : tot + ' gram'} krachtvoer.`];
+    hint = kg ? `${fmt(tot / 1000)} kilo is ${tot} gram. Vul tot de weegschaal ${tot} gram aanwijst.` : `Vul tot de weegschaal ${tot} gram aanwijst.`;
+    need = kg ? `${fmt(tot / 1000)} kilo` : `${tot} gram`;
+  }
+  const total = n * scoop;
+  return { name, lines, hint, need, scoop, scoopName, n, total, max: Math.max(1000, Math.ceil(total * 1.6 / 1000) * 1000), done: false };
+}
+function startVoer() {
+  const names = shuffle(HORSE_NAMES).slice(0, 4);
+  V = { name: 'voer', horses: names.map(voerTask), sel: 0, scoops: 0, prevG: 0, msg: '', ok: false, tries: 0, showHint: false };
+  render();
+}
+function scaleSVG(max) {
+  const pt = (deg, r) => { const a = deg * Math.PI / 180; return [100 + r * Math.sin(a), 105 - r * Math.cos(a)]; };
+  let h = `<svg class="dial" viewBox="0 0 200 122" aria-hidden="true"><path d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="var(--line)" stroke-width="12" stroke-linecap="round"/>`;
+  for (let i = 0; i <= 10; i++) {
+    const d = -90 + 18 * i, [x1, y1] = pt(d, i % 5 ? 66 : 60), [x2, y2] = pt(d, 74);
+    h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted)" stroke-width="${i % 5 ? 1.5 : 2.5}"/>`;
+  }
+  [[-90, 0], [0, max / 2], [90, max]].forEach(([d, v]) => { const [x, y] = pt(d, 48); h += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(v / 1000)} kg</text>`; });
+  return h + `<g id="needle" style="transform-origin:100px 105px;transition:transform .6s ease"><line x1="100" y1="105" x2="100" y2="34" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/></g><circle cx="100" cy="105" r="7" fill="var(--accent)"/></svg>`;
+}
+const needleDeg = (g, max) => -90 + 180 * Math.min(g / max, 1);
+function renderVoer() {
+  let h = topBar('Voerronde', 'home');
+  const H = V.horses;
+  if (H.every(x => x.done) && V.finished) {
+    return h + `<div class="card center">${V.rosetteSvg}<h2 class="say">Alle paarden hebben voer${S.name ? ', ' + esc(S.name) : ''}!</h2>
+      <p class="say">${H.map(x => x.name).join(', ')} zijn tevreden.</p><p class="say">Je krijgt een rozet.</p>
+      <button class="btn" data-act="voer" data-primary>Nog een voerronde</button><button class="btn secondary" data-act="go" data-to="home">Terug naar de stal</button></div>`;
+  }
+  h += '<div class="boxes">' + H.map((x, i) => `<button class="box${i === V.sel ? ' sel' : ''}${x.done ? ' done' : ''}" data-act="voerSel" data-i="${i}">
+    <span class="h${x.done && i === V.sel && V.ok ? ' happy' : ''}">🐴</span>${esc(x.name)}<span class="st">${x.done ? '✓ gevoerd' : 'honger'}</span></button>`).join('') + '</div>';
+  const t = H[V.sel], g = V.scoops * t.scoop;
+  h += `<div class="card"><h2 class="say">${esc(t.name)}</h2>` + t.lines.map(l => `<p class="say" style="font-size:19px">${l}</p>`).join('');
+  h += `<p class="note say">Je hebt een ${t.scoopName}.</p>`;
+  h += `<div class="scale">${scaleSVG(t.max)}<div class="readout say">${fmt(g / 1000)} kilo <span class="sub">(${g} gram)</span></div></div>`;
+  h += `<div class="bucket" aria-label="${V.scoops} scheppen">${'<span class="scoop"></span>'.repeat(V.scoops) || '<span class="sub small">De emmer is leeg.</span>'}</div>`;
+  if (t.done) {
+    h += `<p class="ok-msg say">${esc(t.name)} hinnikt blij. 🧡</p>`;
+    const next = H.findIndex(x => !x.done);
+    h += next >= 0 ? `<button class="btn" data-act="voerSel" data-i="${next}" data-primary>Naar ${esc(H[next].name)}</button>`
+                   : `<button class="btn" data-act="voerFinish" data-primary>Klaar</button>`;
+  } else {
+    h += `<div class="row"><button class="btn secondary" data-act="voerScoop" data-d="-1" aria-label="Schep eruit">− schep</button>
+      <button class="btn secondary" data-act="voerScoop" data-d="1" aria-label="Schep erbij">+ schep</button></div>`;
+    if (V.msg) h += `<p class="soft say" style="margin-top:12px">${V.msg}</p>`;
+    if (V.showHint) h += `<p class="note say" style="margin-top:12px">${t.hint}</p>`;
+    h += `<button class="btn" data-act="voerGive" data-primary>Geef aan ${esc(t.name)}</button>`;
+    if (!V.showHint) h += `<button class="btn secondary" data-act="voerHint">Hint</button>`;
+  }
+  h += '</div>';
+  const from = needleDeg(V.prevG, t.max), to = needleDeg(g, t.max);
+  V.prevG = g;
+  POST = () => { const n = document.getElementById('needle'); if (n) n.style.transform = `rotate(${to}deg)`; };
+  return h.replace('id="needle" style="', `id="needle" style="transform:rotate(${from}deg);`);
+}
+function voerGive() {
+  const t = V.horses[V.sel];
+  if (V.scoops === t.n) { t.done = true; V.ok = true; V.msg = ''; render(); return; }
+  V.tries++;
+  const g = V.scoops * t.scoop;
+  const dir = V.scoops < t.n ? 'Het is nog te weinig.' : 'Het is te veel.';
+  V.msg = V.tries >= 3 ? `${dir} Het zijn ${t.n} keer een ${t.scoopName}: ${t.total} gram.` : `${dir} Er zit nu ${g} gram in. ${t.name} krijgt ${t.need}.`;
+  render();
+}
+
+/* ---------- instellingen ---------- */
+function renderSettings() {
+  return topBar('Instellingen') + `
+  <div class="card toggle"><span>Naam: <b>${esc(S.name || '')}</b></span><button class="btn secondary" style="width:auto;margin:0" data-act="editName">Wijzigen</button></div>
+  <div class="card"><label class="toggle"><span>Stippen altijd laten zien bij het oefenen</span>
+    <input type="checkbox" data-act="setDots" ${S.settings.dots ? 'checked' : ''}></label></div>
+  <div class="card"><h2>Over deze app</h2>
+    <p>De app volgt wat bij dyscalculie goed werkt (Protocol ERWD, SLO, onderzoek):</p>
+    <p>• eerst begrijpen met een plaatje<br>• weinig trucs, korte uitleg<br>• de 6 lastigste sommen mag je opzoeken<br>
+    • geen tijdsdruk en geen punten<br>• wat lastig is komt vaker terug<br>• kort en vaak: elke dag 10 minuten<br>
+    • rekenen voor de opleiding met rekenmachine, net als op het examen</p>
+    <p class="sub small">Je voortgang staat alleen op dit apparaat.</p></div>
+  <div class="card"><button class="btn secondary" data-act="reset">Voortgang wissen en opnieuw beginnen</button></div>`;
+}
+
+/* ---------- home ---------- */
+/* ---------- thema: hoefijzers en weide ---------- */
+const SHOE = '<svg class="shoe" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3v7.5a6.5 6.5 0 0 0 13 0V3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>'
+  + '<g fill="var(--card)"><circle cx="5.5" cy="6" r=".9"/><circle cx="5.9" cy="10.5" r=".9"/><circle cx="18.5" cy="6" r=".9"/><circle cx="18.1" cy="10.5" r=".9"/></g></svg>';
+const FIELD = `<svg class="field" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 38 Q100 18 200 34 T400 30 V70 H0Z" fill="var(--pasture)" opacity=".35"/>
+  <path d="M0 52 Q120 36 240 50 T400 46 V70 H0Z" fill="var(--pasture)" opacity=".6"/>
+  <g stroke="var(--accent)" stroke-width="4" stroke-linecap="round" opacity=".75">
+    <line x1="20" y1="34" x2="20" y2="62"/><line x1="80" y1="30" x2="80" y2="58"/><line x1="140" y1="30" x2="140" y2="58"/><line x1="200" y1="33" x2="200" y2="60"/>
+    <line x1="14" y1="42" x2="206" y2="38"/><line x1="14" y1="52" x2="206" y2="49"/></g></svg>`;
+const hi = () => S.name ? `Hoi ${esc(S.name)}` : 'Hoi';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RCOL = ['#2f6fb5', '#c0392b', '#d4a23a', '#3f8f4f', '#7b4fa0', '#e07a2f'];
+const rosette = (i, big) => { const c = RCOL[i % RCOL.length];
+  return `<svg class="ros${big ? ' big' : ''}" viewBox="0 0 24 32" aria-hidden="true"><path d="M8 17 L5 31 L8.5 28.5 L11 31 L12 18Z M16 17 L19 31 L15.5 28.5 L13 31 L12 18Z" fill="${c}" opacity=".85"/>`
+    + `<circle cx="12" cy="11" r="10" fill="${c}"/><circle cx="12" cy="11" r="7.2" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 1.6" opacity=".85"/><circle cx="12" cy="11" r="4.3" fill="#fff" opacity=".92"/></svg>`; };
+function rosettesHTML(n) {
+  if (!n) return `<div class="shoes"><span class="more">Rij een parcours of speel een spel. Dan krijg je je eerste rozet.</span></div>`;
+  const show = Math.min(n, 12), from = n - show;
+  let h = '<div class="shoes">';
+  for (let i = from; i < n; i++) h += rosette(i);
+  return h + `${from ? `<span class="more">+ ${from}</span>` : ''}</div>`;
+}
+function award() { S.rosettes++; save(); return rosette(S.rosettes - 1, true); }
+
+/* springparcours: positie van hindernissen en paard */
+const slotLeft = (p, total) => 4 + (p + 0.5) * (86 / (total + 1));
+function trackHTML(cleared, total, from) {
+  let h = '<div class="track" aria-hidden="true"><div class="ground"></div>';
+  for (let i = 0; i < total; i++) h += `<div class="jumpx${i < cleared ? ' done' : ''}" style="left:${slotLeft(i + 0.5, total)}%"><i></i></div>`;
+  h += `<span class="flag">🏁</span><div class="runner" id="runner" style="left:${slotLeft(from, total)}%"><span>🐎</span></div></div>`;
+  return h;
+}
+let POST = null;
+function moveRunner(to, total, cls) {
+  POST = () => { const r = document.getElementById('runner'); if (!r) return;
+    if (to !== null) r.style.left = slotLeft(to, total) + '%';
+    if (cls) r.classList.add(cls); };
+}
+function renderWelcome() {
+  return `<div class="hero"><h1>Welkom in de Rekenstal</h1><p>Rekenen op jouw manier. Zonder haast.</p>${FIELD}<span class="horse">🐴</span></div>
+  <div class="card"><p class="say"><b>Hoe heet je?</b></p>
+    <input class="namefield" id="name" maxlength="20" autocomplete="given-name" value="${esc(S.name || '')}">
+    <button class="btn" data-act="saveName" data-primary>Begin</button>
+    <p class="sub small" style="margin-top:10px">Je naam blijft alleen op dit apparaat.</p></div>`;
+}
+
+function renderHome() {
+  const k = knownCount();
+  const doneToday = S.last === today();
+  return `<div class="hero"><h1 class="say">${hi()}</h1>
+    <p class="say">${doneToday ? 'Vandaag al geoefend. Mooi gedaan.' : 'Zin in een rondje?'}</p>${FIELD}<span class="horse">🐴</span>
+    ${canSay ? '<button class="iconbtn" style="position:absolute;top:12px;right:12px" data-act="say" aria-label="Voorlezen">🔊</button>' : ''}</div>
+  <div class="menu">
+    <button data-act="practice"><span class="ic">${SHOE}</span><span><b class="say">Tafels oefenen</b><span class="sub">Rij een parcours: elke goede som is een sprong</span></span></button>
+    <button data-act="go" data-to="mboMenu"><span class="ic">🐎</span><span><b class="say">Rekenen voor je opleiding</b><span class="sub">Voer, medicijnen, procenten. Met rekenmachine.</span></span></button>
+    <button data-act="go" data-to="learn"><span class="ic">?</span><span><b class="say">Zo werken de tafels</b><span class="sub">Korte uitleg met plaatjes</span></span></button>
+    <button data-act="voer"><span class="ic">🥕</span><span><b class="say">Voerronde</b><span class="sub">Spel: weeg het voer af voor de paarden</span></span></button>
+    <button data-act="galop"><span class="ic">🏁</span><span><b class="say">Galop naar het getal</b><span class="sub">Spel: waar ligt het getal op de baan?</span></span></button>
+    <button data-act="basis"><span class="ic">±</span><span><b class="say">Plus en min tot 100</b><span class="sub">Een korte check van de basis</span></span></button>
+    <button data-act="go" data-to="grid"><span class="ic">▦</span><span><b class="say">Mijn tafelkaart</b><span class="sub">Opzoeken en zien wat je al kent</span></span></button>
+  </div>
+  <div class="card small"><b>Jouw rozetten</b>${rosettesHTML(S.rosettes)}
+    <div class="sub" style="margin-top:10px">Tafels die erin zitten: ${k} van de 55</div><div class="bar"><i style="width:${Math.round(k / 55 * 100)}%"></i></div></div>
+  <div class="center"><button class="linkbtn" data-act="go" data-to="settings">Instellingen en uitleg</button></div>`;
+}
+
+/* ---------- render & events ---------- */
+function render() {
+  INPUT = null;
+  document.title = S.name ? `Rekenstal van ${S.name}` : 'Rekenstal';
+  if (!S.name && V.name === 'home') V = { name: 'welcome' };
+  const views = { welcome: renderWelcome, home: renderHome, practice: renderPractice, learn: renderLearn, lesson: renderLesson, grid: renderGrid,
+    gridwalk: renderGridWalk, galop: renderGalop, voer: renderVoer, mboMenu: renderMboMenu, mbo: renderMbo, basis: renderBasis, settings: renderSettings };
+  $app.innerHTML = (views[V.name] || renderHome)();
+  window.scrollTo(0, 0);
+  const p = POST; POST = null;
+  if (p) requestAnimationFrame(() => requestAnimationFrame(p));
+}
+const ACTIONS = {
+  go: d => { if (canSay) speechSynthesis.cancel(); CALC = null; renderCalc(); V = { name: d.to }; render(); },
+  say: () => sayScreen(),
+  practice: () => startPractice(),
+  basis: () => startBasis(),
+  basisNext: () => { V.idx++; V.phase = 'q'; render(); },
+  key: d => pressKey(d.k),
+  walkStep: () => { const W = V.walk; W.shown++; if (W.shown >= W.st.steps.length) W.phase = 'type'; render(); },
+  result: d => { recordResult(V.items[V.idx], d.k); advance(); },
+  help: () => {
+    const it = V.items[V.idx]; recordResult(it, 'hulp'); requeue(it); V.phase = 'help';
+    V.walk = makeWalk(it.x, it.y, advance, { title: isHard(factOf(it.x, it.y).f) ? 'Opzoeken' : 'Hulp' }); render();
+  },
+  toggleDots: () => { V.showDots = !V.showDots; render(); },
+  lesson: d => { V = { name: 'lesson', lesson: LESSONS.find(l => l.id === d.id), walk: null }; render(); },
+  lessonTry: () => { const [x, y] = lessonExample(V.lesson); V.walk = makeWalk(x, y, () => { V.walk = null; render(); }, { title: 'Voorbeeld' }); render(); },
+  cell: d => { V = { name: 'gridwalk', walk: makeWalk(+d.x, +d.y, () => { V = { name: 'grid' }; render(); }) }; render(); },
+  voer: () => startVoer(),
+  voerSel: d => { V.sel = +d.i; V.scoops = 0; V.prevG = 0; V.msg = ''; V.ok = false; V.tries = 0; V.showHint = false; render(); },
+  voerScoop: d => { V.scoops = Math.max(0, Math.min(20, V.scoops + +d.d)); V.msg = ''; render(); },
+  voerGive: () => voerGive(),
+  voerHint: () => { V.showHint = true; render(); },
+  voerFinish: () => { V.finished = true; V.rosetteSvg = award(); render(); },
+  galop: () => startGalop(null),
+  galopStart: d => startGalop(+d.max),
+  galopNext: () => { if (V.round >= GALOP_ROUNDS) { V.round++; V.rosetteSvg = award(); render(); } else nextGalop(); },
+  nlTap: (d, el, e) => galopTap(e, el),
+  mboTopic: d => newMbo(d.id),
+  mboNext: () => newMbo(V.topic),
+  mboPick: d => { if (V.picked === null) { V.picked = +d.i; render(); } },
+  mboStep: () => { V.si++; V.picked = null; V.tries = 0; V.revealed = false; render(); },
+  calcOpen: () => { CALC = { expr: '' }; renderCalc(); },
+  setDots: (d, el) => { S.settings.dots = el.checked; save(); },
+  saveName: () => { const v = (document.getElementById('name').value || '').trim(); if (!v) { document.getElementById('name').focus(); return; } S.name = v.slice(0, 20); save(); V = { name: 'home' }; render(); },
+  editName: () => { V = { name: 'welcome' }; render(); },
+  reset: () => { if (confirm('Weet je het zeker? Al je voortgang wordt gewist.')) { const n = S.name; S = freshState(); S.name = n; save(); V = { name: 'home' }; render(); } },
+};
+$app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.type === 'checkbox') return;
+  const fn = ACTIONS[el.dataset.act];
+  if (fn) fn(el.dataset, el, e);
+});
+$app.addEventListener('change', e => {
+  const el = e.target.closest('[data-act]');
+  if (el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el.dataset, el);
+});
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (CALC) {
+    const map = { '+': '+', '-': '−', '*': '×', 'x': '×', '/': '÷', ',': ',', '.': ',', 'Enter': '=', '=': '=', 'Backspace': '⌫', 'Escape': 'close' };
+    const k = /^[0-9]$/.test(e.key) ? e.key : map[e.key];
+    if (k) { calcKey(k); e.preventDefault(); }
+    return;
+  }
+  if (INPUT) {
+    if (/^[0-9]$/.test(e.key)) { pressKey(e.key); e.preventDefault(); }
+    else if (e.key === ',' || e.key === '.') { pressKey(','); e.preventDefault(); }
+    else if (e.key === 'Backspace') { pressKey('del'); e.preventDefault(); }
+    else if (e.key === 'Enter') { pressKey('ok'); e.preventDefault(); }
+    return;
+  }
+  if (e.key === 'Enter') { const b = document.querySelector('[data-primary]'); if (b) { b.click(); e.preventDefault(); } }
+  if (e.key === 'Escape' && V.name !== 'home') { V = { name: 'home' }; render(); }
+});
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const v = INPUT ? INPUT.val : null; render(); if (INPUT && v) { INPUT.val = v; updateAns(); } }, 200); });
+render();
+</script>
+</body>
+</html>
